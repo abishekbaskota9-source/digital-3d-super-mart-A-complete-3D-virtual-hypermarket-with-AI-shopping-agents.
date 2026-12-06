@@ -49,7 +49,7 @@ root.innerHTML=`
 <footer><div class="brand footer-brand"><span class="brand-mark">✦</span><span>DIGITAL <b>3D</b><small>SUPER MART</small></span></div><span>Virtual shopping prototype · Demo checkout only</span></footer>
 <div class="overlay" id="overlay"></div>
 <aside class="cart-panel" id="cart-panel" aria-label="Shopping cart"><div class="cart-head"><div><div class="eyebrow">YOUR SELECTION</div><h2>Shopping cart</h2></div><button id="cart-close" class="icon-button">✕</button></div><div id="cart-items" class="cart-items"></div><div class="cart-foot"><div class="subtotal"><span>Subtotal</span><b id="subtotal">NPR 0</b></div><p>Delivery fees and taxes are not included.</p><button class="primary full" id="checkout">Continue to demo checkout <span>→</span></button><small>Demo only. No payment will be collected.</small></div></aside>
-<div class="toast" id="toast"></div>
+<div class="product-viewer" id="product-viewer" aria-hidden="true"><div class="viewer-panel"><div class="viewer-head"><div><div class="eyebrow">INTERACTIVE PRODUCT MODEL</div><h2 id="viewer-title">Product 3D View</h2><p id="viewer-meta"></p></div><button id="viewer-close" class="icon-button" aria-label="Close 3D viewer">✕</button></div><div class="viewer-stage" id="viewer-stage"><div class="viewer-hint">Drag to rotate · Pinch / scroll to zoom</div></div><div class="viewer-controls"><button id="viewer-rotate" class="selected">⟳ Auto rotate</button><button id="viewer-reset">Reset view</button><button id="viewer-add" class="viewer-add">Add to cart</button></div><p class="viewer-disclaimer">Illustrative 3D model for product preview. It may not represent the exact retail packaging.</p></div></div><div class="toast" id="toast"></div>
 `;
 
 function renderDepartments(){
@@ -63,8 +63,8 @@ function renderProducts(){
  document.querySelector('#catalog-title').textContent=state.department==='All'?'Popular picks':state.department;
  document.querySelector('#product-count').textContent=list.length+' products';
  document.querySelector('#products').innerHTML=list.length?list.map(p=>`
- <article class="product-card"><div class="product-visual"><span class="product-tag">${p.tag}</span><span class="product-emoji">${p.emoji}</span><span class="product-category">${p.category}</span></div><div class="product-info"><h3>${p.name}</h3><span class="unit">${p.unit}</span><div class="product-buy"><b>${money(p.price)}</b><button data-add="${p.id}" aria-label="Add ${p.name}">+</button></div></div></article>`).join(''):'<div class="empty-state">No products match your search. Try another keyword or department.</div>';
- document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(Number(b.dataset.add))));
+ <article class="product-card"><div class="product-visual"><span class="product-tag">${p.tag}</span><span class="product-emoji">${p.emoji}</span><span class="product-category">${p.category}</span><button class="view-3d" data-view="${p.id}">↗ View in 3D</button></div><div class="product-info"><h3>${p.name}</h3><span class="unit">${p.unit}</span><div class="product-buy"><b>${money(p.price)}</b><button data-add="${p.id}" aria-label="Add ${p.name}">+</button></div></div></article>`).join(''):'<div class="empty-state">No products match your search. Try another keyword or department.</div>';
+ document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(Number(b.dataset.add))));\n document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>openProductViewer(Number(b.dataset.view))));
 }
 function addToCart(id){state.cart.set(id,(state.cart.get(id)||0)+1);renderCart();toast('Added to your cart');}
 function renderCart(){
@@ -140,4 +140,85 @@ function createScene(){
  let frame;const animate=()=>{frame=requestAnimationFrame(animate);if(auto&&!dragging){theta+=.0017;updateCamera();}renderer.render(scene,camera);};animate();
  state.scene={renderer,scene,frame};
 }
-createScene();
+createScene();\n
+let productViewer={renderer:null,frame:0,auto:true,theta:.55,phi:1.12,radius:5,productId:null};
+function makeProductModel(p){
+ const g=new THREE.Group();
+ const mat=(color,roughness=.48,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+ const add=(geo,material,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+ const label=(text,color='#172b48')=>{
+  const cv=document.createElement('canvas');cv.width=512;cv.height=256;const cx=cv.getContext('2d');cx.fillStyle=color;cx.fillRect(0,0,512,256);cx.fillStyle='#f5d58b';cx.font='bold 42px Arial';cx.textAlign='center';cx.fillText('DIGITAL MART',256,92);cx.fillStyle='#ffffff';cx.font='bold 30px Arial';cx.fillText(text.toUpperCase().slice(0,20),256,157);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tx,roughness:.65});
+ };
+ const box=(w,h,d,color,x=0,y=0,z=0)=>add(new THREE.BoxGeometry(w,h,d),mat(color),x,y,z);
+ const cyl=(rt,rb,h,color,x=0,y=0,z=0)=>add(new THREE.CylinderGeometry(rt,rb,h,48),mat(color),x,y,z);
+ const sphere=(r,color,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const m=add(new THREE.SphereGeometry(r,40,28),mat(color),x,y,z);m.scale.set(sx,sy,sz);return m;};
+ switch(p.id){
+  case 1: { // rice sack
+   const sack=add(new THREE.CapsuleGeometry(.62,.95,8,24),mat('#eee6d2'));sack.scale.set(1,.95,.58);box(1.05,.035,.04,'#b18a4c',0,.35,.34);add(new THREE.PlaneGeometry(.95,.42),label('Basmati Rice'),0,.35,.37);cyl(.13,.13,.08,'#c6a15d',0,1.15,0);break;
+  }
+  case 2: { // apples
+   sphere(.78,'#d83432',0,.05,0,1,.92,.92);sphere(.12,'#69462c',0,.82,0,.45,1,.45);add(new THREE.ConeGeometry(.2,.07,4),mat('#4b8b47'),.16,.83,0,0,0,-.4);break;
+  }
+  case 3: { // milk bottle
+   cyl(.58,.64,1.55,'#f4f7f8',0,-.02,0);cyl(.34,.58,.28,'#f4f7f8',0,.86,0);cyl(.2,.2,.25,'#3d91c8',0,1.1,0);add(new THREE.PlaneGeometry(.8,.55),label('Fresh Milk','#2475a6'),0,.05,.59);break;
+  }
+  case 4: { // headphones
+   const tor=add(new THREE.TorusGeometry(.78,.13,18,64,Math.PI),mat('#202b3b'),0,.1,0);tor.rotation.z=Math.PI;box(.38,.7,.3,'#252f40',-.78,-.35,0);box(.38,.7,.3,'#252f40',.78,-.35,0);box(.3,.55,.22,'#b5c2ce',-.78,-.35,.17);box(.3,.55,.22,'#b5c2ce',.78,-.35,.17);break;
+  }
+  case 5: { // folded t-shirt
+   box(1.15,.35,.8,'#3577a8',0,-.12,0);const sleeve=box(.48,.25,.55,'#3577a8',-.75,-.12,0);sleeve.rotation.z=-.35;const sleeve2=box(.48,.25,.55,'#3577a8',.75,-.12,0);sleeve2.rotation.z=.35;add(new THREE.TorusGeometry(.22,.055,12,32),mat('#c7d6df'),0,.1,.39,0,0,0);break;
+  }
+  case 6: { // cookware set
+   cyl(.75,.75,.28,'#353f4c',0,-.25,0);cyl(.68,.68,.1,'#aeb8c2',0,-.06,0);const handle=box(.78,.12,.16,'#353f4c',1,-.25,0);handle.rotation.z=-.08;cyl(.62,.62,.24,'#9ca8b5',0,.35,0);const h2=box(.7,.1,.14,'#353f4c',.9,.35,0);h2.rotation.z=-.05;break;
+  }
+  case 7: { // face wash bottle
+   cyl(.48,.58,1.25,'#79b9b4',0,-.08,0);cyl(.3,.3,.22,'#d9e9e5',0,.66,0);cyl(.17,.17,.3,'#263e54',0,.9,0);add(new THREE.PlaneGeometry(.62,.48),label('Face Wash','#247b78'),0,-.05,.49);break;
+  }
+  case 8: { // teddy bear
+   sphere(.58,'#c99760',0,-.12,0,1,.95,.8);sphere(.4,'#c99760',0,.65,0,1,.95,.85);sphere(.16,'#c99760',-.34,.96,0);sphere(.16,'#c99760',.34,.96,0);sphere(.07,'#282a2e',-.14,.7,.33);sphere(.07,'#282a2e',.14,.7,.33);sphere(.12,'#5d4036',0,.48,.35);break;
+  }
+  case 9: { // detergent bottle
+   box(.9,1.35,.55,'#5d9cbd',0,-.05,0);box(.45,.4,.55,'#5d9cbd',.22,.75,0);cyl(.16,.16,.22,'#f1d16d',.22,1.06,0);add(new THREE.PlaneGeometry(.72,.58),label('Laundry Care','#286b8e'),0,-.08,.29);break;
+  }
+  case 10: { // notebooks
+   for(let i=0;i<3;i++){const b=box(1.05,.16,.8,['#d96f61','#4c83ad','#e0b95f'][i],0,-.3+i*.2,0);b.rotation.y=(i-1)*.07;}break;
+  }
+  case 11: { // juice carton
+   box(1,1.45,.7,'#e7a33b',0,-.05,0);add(new THREE.ConeGeometry(.5,.34,4),mat('#f0c16c'),0,.85,0,0,Math.PI/4,0);cyl(.1,.1,.16,'#d9e7e8',.2,.92,.08);add(new THREE.PlaneGeometry(.82,.72),label('Orange Juice','#b96a22'),0,-.08,.36);break;
+  }
+  case 12: { // desk lamp
+   cyl(.55,.55,.15,'#34485e',0,-.65,0);const arm=add(new THREE.CylinderGeometry(.055,.055,1.1,16),mat('#8e9eaf'),-.05,-.05,0);arm.rotation.z=-.32;const shade=add(new THREE.CylinderGeometry(.28,.62,.5,40,1,true),mat('#e2b95f',.32,.25),-.25,.52,0,0,0,.25);sphere(.12,'#f7e5ad',-.25,.24,0);break;
+  }
+ }
+ // Small turntable and soft product shadow
+ cyl(1.25,1.25,.12,'#263b55',0,-1.02,0);
+ const ring=add(new THREE.TorusGeometry(1.02,.018,8,64),mat('#edc66f',.35,.35),0,-.94,0);ring.rotation.x=Math.PI/2;
+ g.position.y=.15;return g;
+}
+function closeProductViewer(){
+ const modal=document.querySelector('#product-viewer');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
+ cancelAnimationFrame(productViewer.frame);if(productViewer.renderer){productViewer.renderer.dispose();productViewer.renderer.domElement.remove();productViewer.renderer=null;}
+}
+function openProductViewer(id){
+ const p=products.find(x=>x.id===id);if(!p)return;closeProductViewer();
+ document.querySelector('#viewer-title').textContent=p.name;document.querySelector('#viewer-meta').textContent=p.category+' · '+p.unit+' · '+money(p.price);
+ document.querySelector('#viewer-add').onclick=()=>{addToCart(id);};document.querySelector('#product-viewer').classList.add('open');document.querySelector('#product-viewer').setAttribute('aria-hidden','false');
+ const host=document.querySelector('#viewer-stage');const scene=new THREE.Scene();scene.background=new THREE.Color('#e8eef3');
+ const camera=new THREE.PerspectiveCamera(42,host.clientWidth/360,.1,100);const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,360);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x78889a,2.2));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(4,7,5);key.castShadow=true;scene.add(key);const fill=new THREE.DirectionalLight(0xd5e7ff,1.1);fill.position.set(-5,2,-4);scene.add(fill);
+ const model=makeProductModel(p);scene.add(model);
+ let theta=.55,phi=1.12,radius=5,drag=false,px=0,py=0,auto=true;
+ const update=()=>{phi=Math.max(.35,Math.min(1.48,phi));camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,0,0);};update();
+ renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+ renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-px)*.009;phi+=(e.clientY-py)*.007;px=e.clientX;py=e.clientY;auto=false;document.querySelector('#viewer-rotate').classList.remove('selected');document.querySelector('#viewer-rotate').textContent='▶ Auto rotate';update();});
+ renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+ renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(3.2,Math.min(8,radius+e.deltaY*.008));update();},{passive:true});
+ document.querySelector('#viewer-rotate').onclick=()=>{auto=!auto;document.querySelector('#viewer-rotate').classList.toggle('selected',auto);document.querySelector('#viewer-rotate').textContent=auto?'⟳ Auto rotate':'▶ Auto rotate';};
+ document.querySelector('#viewer-reset').onclick=()=>{theta=.55;phi=1.12;radius=5;auto=true;update();document.querySelector('#viewer-rotate').classList.add('selected');document.querySelector('#viewer-rotate').textContent='⟳ Auto rotate';};
+ const resize=()=>{if(!productViewer.renderer)return;camera.aspect=host.clientWidth/360;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,360);};const ro=new ResizeObserver(resize);ro.observe(host);
+ const animate=()=>{productViewer.frame=requestAnimationFrame(animate);if(auto&&!drag)model.rotation.y+=.008;renderer.render(scene,camera);};productViewer.renderer=renderer;productViewer.resizeObserver=ro;productViewer.frame=requestAnimationFrame(animate);
+}
+document.querySelector('#viewer-close').addEventListener('click',closeProductViewer);
+document.querySelector('#product-viewer').addEventListener('click',e=>{if(e.target.id==='product-viewer')closeProductViewer();});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductViewer();});
+
