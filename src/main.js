@@ -100,6 +100,8 @@ document.querySelector('#checkout').addEventListener('click',()=>toast('Demo che
 document.querySelector('#explore').addEventListener('click',()=>document.querySelector('#virtual-store').scrollIntoView({behavior:'smooth'}));
 renderDepartments();renderProducts();renderCart();
 
+let gameAvatar=null;
+let gameThirdPerson=false;
 function createScene(){
  const host=document.querySelector('#scene');
  const scene=new THREE.Scene();scene.background=new THREE.Color('#dce8ef');scene.fog=new THREE.Fog('#dce8ef',28,62);
@@ -240,7 +242,7 @@ function createScene(){
  });
  const resize=()=>{const w=host.clientWidth;camera.aspect=w/560;camera.updateProjectionMatrix();renderer.setSize(w,560);};const ro=new ResizeObserver(resize);ro.observe(host);
  const clock=new THREE.Clock();let frame;
- function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-14.5,Math.min(14.5,camera.position.x));camera.position.z=Math.max(-10.5,Math.min(10.5,camera.position.z));}camera.position.y=1.72;setDirection();renderer.render(scene,camera);}
+ function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-14.5,Math.min(14.5,camera.position.x));camera.position.z=Math.max(-10.5,Math.min(10.5,camera.position.z));}if(gameThirdPerson&&gameAvatar){gameAvatar.position.x=Math.max(-14,Math.min(14,gameAvatar.position.x));gameAvatar.position.z=Math.max(-10,Math.min(10,gameAvatar.position.z));gameAvatar.rotation.y=yaw;const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));camera.position.copy(gameAvatar.position).addScaledVector(fwd,-4.2);camera.position.y=2.55;camera.lookAt(gameAvatar.position.x,1.25,gameAvatar.position.z);}else{camera.position.y=1.72;setDirection();}renderer.render(scene,camera);}
  animate();state.scene={renderer,scene,frame};
 }
 createScene();
@@ -327,3 +329,63 @@ document.querySelector('#viewer-close').addEventListener('click',closeProductVie
 document.querySelector('#product-viewer').addEventListener('click',e=>{if(e.target.id==='product-viewer')closeProductViewer();});
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductViewer();});
 
+
+/* Player avatar creator and third-person shopping game */
+(function initAvatarGame(){
+ const style=document.createElement('style');
+ style.textContent=`
+ .game-launch{position:fixed;right:22px;bottom:22px;z-index:30;border:1px solid #f3d79e;border-radius:28px;padding:13px 18px;background:linear-gradient(135deg,#f4d48f,#bd8841);color:#14283c;font-weight:900;box-shadow:0 12px 32px #02091488}
+ .avatar-modal{position:fixed;inset:0;z-index:40;background:#020a14dd;display:none;align-items:center;justify-content:center;padding:16px}
+ .avatar-modal.open{display:flex}.avatar-card{width:min(480px,100%);background:#10263b;border:1px solid #ffffff25;border-radius:22px;padding:24px;color:#edf4fa;box-shadow:0 25px 80px #0009}
+ .avatar-card h2{font:800 25px Manrope;margin:5px 0 8px}.avatar-card p{color:#a9bdce;font-size:12px;line-height:1.6}
+ .avatar-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.avatar-form label{display:flex;flex-direction:column;gap:7px;color:#c7d4df;font-size:11px;font-weight:700}.avatar-form input,.avatar-form select{width:100%;background:#071a2b;border:1px solid #ffffff26;color:#f4f7fa;border-radius:9px;padding:11px}
+ .avatar-actions{display:flex;gap:9px;flex-wrap:wrap}.avatar-actions button{border:1px solid #ffffff25;border-radius:10px;padding:11px 14px;background:#1b3a54;color:#edf4fa;font-weight:800}.avatar-actions .start-game{background:linear-gradient(135deg,#f4d48f,#bd8841);color:#14283c;border:0}
+ .game-hud{position:absolute;left:14px;bottom:18px;z-index:5;background:#0b2035eF;border:1px solid #ffffff30;color:#f2d18e;padding:9px 12px;border-radius:10px;font-size:11px;pointer-events:none}
+ @media(max-width:600px){.game-launch{right:12px;bottom:12px;font-size:11px}.avatar-card{padding:18px}.avatar-form{gap:9px}}
+ `;
+ document.head.appendChild(style);
+ const launch=document.createElement('button');launch.className='game-launch';launch.textContent='🎮 Create Character';
+ document.body.appendChild(launch);
+ const modal=document.createElement('div');modal.className='avatar-modal';modal.innerHTML=`
+ <div class="avatar-card"><div class="eyebrow">YOUR DIGITAL MALL IDENTITY</div><h2>Create your character</h2><p>Choose your player look, save it on this device, then enter the 3D mall in third-person mode.</p>
+ <div class="avatar-form">
+ <label>Player name<input id="avatar-name" maxlength="18" placeholder="Your player name" value="Shopper"></label>
+ <label>Skin tone<select id="avatar-skin"><option value="#d99a70">Warm tan</option><option value="#f0c7a1">Light</option><option value="#8b563d">Deep brown</option><option value="#b87550">Brown</option></select></label>
+ <label>Outfit<select id="avatar-outfit"><option value="#326f9e">Blue streetwear</option><option value="#8b4d83">Purple style</option><option value="#3f876b">Green casual</option><option value="#bd7045">Orange jacket</option><option value="#303b50">Black urban</option></select></label>
+ <label>Hair style<select id="avatar-hair"><option value="short">Short</option><option value="spiky">Spiky</option><option value="long">Long</option></select></label>
+ </div><div class="avatar-actions"><button id="avatar-save">Save character</button><button id="avatar-close">Cancel</button><button class="start-game" id="avatar-start">Enter the mall →</button></div>
+ <p id="avatar-status">Character settings are saved locally in this browser. Online multiplayer is not connected yet.</p></div>`;
+ document.body.appendChild(modal);
+ const hud=document.createElement('div');hud.className='game-hud';hud.style.display='none';hud.textContent='PLAYER · WASD / arrows to move · drag to look';document.querySelector('.scene-shell').appendChild(hud);
+ const defaults={name:'Shopper',skin:'#d99a70',outfit:'#326f9e',hair:'short'};
+ let config={...defaults};
+ try{config={...config,...JSON.parse(localStorage.getItem('digital3d-player')||'{}')}}catch{}
+ function fill(){document.querySelector('#avatar-name').value=config.name;document.querySelector('#avatar-skin').value=config.skin;document.querySelector('#avatar-outfit').value=config.outfit;document.querySelector('#avatar-hair').value=config.hair;}
+ function read(){config={name:document.querySelector('#avatar-name').value.trim()||'Shopper',skin:document.querySelector('#avatar-skin').value,outfit:document.querySelector('#avatar-outfit').value,hair:document.querySelector('#avatar-hair').value};}
+ function makeAvatar(){
+  if(!state.scene?.scene)return;
+  if(gameAvatar)state.scene.scene.remove(gameAvatar);
+  const g=new THREE.Group();
+  const material=(color)=>new THREE.MeshStandardMaterial({color,roughness:.72});
+  const part=(geo,color,x,y,z)=>{const mesh=new THREE.Mesh(geo,material(color));mesh.position.set(x,y,z);mesh.castShadow=true;g.add(mesh);return mesh;};
+  part(new THREE.CapsuleGeometry(.34,.72,5,12),config.outfit,0,1.05,0);
+  part(new THREE.SphereGeometry(.29,20,16),config.skin,0,1.78,0);
+  part(new THREE.SphereGeometry(.3,16,12),config.hair,0,1.94,-.035).scale.set(1,.48,1);
+  if(config.hair==='spiky'){for(let i=0;i<5;i++)part(new THREE.ConeGeometry(.09,.25,8),'#28232a',-.18+i*.09,2.13,0);}
+  if(config.hair==='long'){part(new THREE.CapsuleGeometry(.09,.48,4,8),'#28232a',-.27,1.63,-.02);part(new THREE.CapsuleGeometry(.09,.48,4,8),'#28232a',.27,1.63,-.02);}
+  part(new THREE.SphereGeometry(.035,10,8),'#202b36',-.105,1.81,.255);
+  part(new THREE.SphereGeometry(.035,10,8),'#202b36',.105,1.81,.255);
+  part(new THREE.CapsuleGeometry(.11,.48,4,8),'#27384a',-.16,.36,0);
+  part(new THREE.CapsuleGeometry(.11,.48,4,8),'#27384a',.16,.36,0);
+  part(new THREE.BoxGeometry(.25,.12,.38),'#d4b17b',-.16,.08,.04);
+  part(new THREE.BoxGeometry(.25,.12,.38),'#d4b17b',.16,.08,.04);
+  g.position.set(2,0,10);g.userData.playerName=config.name;state.scene.scene.add(g);gameAvatar=g;
+ }
+ function save(){read();localStorage.setItem('digital3d-player',JSON.stringify(config));makeAvatar();document.querySelector('#avatar-status').textContent='Saved! Your character is ready on this device.';toast('Character saved');}
+ launch.addEventListener('click',()=>{fill();modal.classList.add('open');});
+ document.querySelector('#avatar-close').addEventListener('click',()=>modal.classList.remove('open'));
+ document.querySelector('#avatar-save').addEventListener('click',save);
+ document.querySelector('#avatar-start').addEventListener('click',()=>{save();gameThirdPerson=true;modal.classList.remove('open');hud.style.display='block';const btn=document.querySelector('.walk-start');if(btn){btn.textContent='✓ Third-person game active';btn.classList.add('active');}document.querySelector('#virtual-store').scrollIntoView({behavior:'smooth'});toast('Welcome to the 3D shopping mall, '+config.name+'!');});
+ fill();
+ makeAvatar();
+})();
