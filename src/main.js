@@ -141,7 +141,8 @@ function createScene(){
  let frame;const animate=()=>{frame=requestAnimationFrame(animate);if(auto&&!dragging){theta+=.0017;updateCamera();}renderer.render(scene,camera);};animate();
  state.scene={renderer,scene,frame};
 }
-createScene();\n
+createScene();
+
 let productViewer={renderer:null,frame:0,auto:true,theta:.55,phi:1.12,radius:5,productId:null};
 function makeProductModel(p){
  const g=new THREE.Group();
