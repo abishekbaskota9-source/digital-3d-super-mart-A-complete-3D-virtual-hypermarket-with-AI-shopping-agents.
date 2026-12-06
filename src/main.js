@@ -38,7 +38,7 @@ root.innerHTML=`
       <p>Walk through a digital store, explore departments and add everyday essentials to your cart.</p>
       <div class="hero-actions"><button class="primary" id="explore">Explore 3D store <span>↗</span></button><span class="trust-note">Prototype · Demo shopping</span></div>
     </div>
-    <div class="hero-stats"><div><b>10</b><span>Departments</span></div><div><b>3D</b><span>Store view</span></div><div><b>24/7</b><span>Explore anytime</span></div></div>
+    <div class="hero-stats"><div><b>13</b><span>Departments</span></div><div><b>3D</b><span>Store view</span></div><div><b>24/7</b><span>Explore anytime</span></div></div>
   </section>
   <section class="store-section" id="virtual-store">
     <div class="section-heading"><div><div class="eyebrow">IMMERSIVE SHOPPING</div><h2>Step inside the mart</h2></div><div class="scene-controls"><button id="rotate">⟳ Auto rotate</button><button id="reset-view">Reset view</button></div></div>
@@ -105,7 +105,7 @@ function createScene(){
  function block(w,h,d,x,y,z,color,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,opts.roughness??.72,opts.metalness??0));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
  function sign(text,x,y,z,w=3.7,color='#172b48'){
   const cv=document.createElement('canvas');cv.width=768;cv.height=180;const cx=cv.getContext('2d');cx.fillStyle=color;cx.fillRect(0,0,768,180);cx.fillStyle='#f2cc7b';cx.font='bold 52px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text.toUpperCase(),384,90);
-  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,.85),new THREE.MeshBasicMaterial({map:tx}));mesh.position.set(x,y,z);scene.add(mesh);return mesh;
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,.85),new THREE.MeshBasicMaterial({map:tx}));mesh.position.set(x,y,z);mesh.userData.department=text;scene.add(mesh);return mesh;
  }
  // Store shell, polished floor and a bright glass-front entrance
  block(34,.28,31,0,-.18,0,'#d4dde2');block(34,5,.35,0,2.45,-15.5,'#f3f7f8');block(.35,5,31,-17,2.45,0,'#f3f7f8');block(.35,5,31,17,2.45,0,'#f3f7f8');
@@ -147,7 +147,7 @@ function createScene(){
      const colors=[d.color,'#e5bd6e','#e9eff2','#789bb3','#d58e77'];
      const h=.25+(n%2)*.08;
      const p=block(.24,h,.27,sx-.48+n*.32,.57+level*.56,sz-.05,colors[(n+level+i)%colors.length]);
-     p.rotation.y=(n%2)*.08;
+     p.rotation.y=(n%2)*.08;const category=d.name==='Fresh Produce'?'Fresh Food':d.name;const shelfProduct=products.find(item=>item.category===category);if(shelfProduct)p.userData.productId=shelfProduct.id;
      // Package caps add silhouette variation to shelf stock
      if((n+level)%3===0)block(.25,.045,.28,sx-.48+n*.32,.57+level*.56+h/2+.02,sz-.05,'#f4d78e');
     }
@@ -179,7 +179,7 @@ function createScene(){
  let looking=false,lastX=0,lastY=0;
  renderer.domElement.addEventListener('pointerdown',e=>{if(locked)return;looking=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
  renderer.domElement.addEventListener('pointermove',e=>{if(!looking||locked)return;look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;setDirection();});
- renderer.domElement.addEventListener('pointerup',()=>looking=false);renderer.domElement.addEventListener('pointercancel',()=>looking=false);
+ renderer.domElement.addEventListener('pointerup',e=>{const wasLooking=looking;looking=false;if(!wasLooking)return;const rect=renderer.domElement.getBoundingClientRect();const mouse=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);const ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(scene.children,true).find(h=>h.object.userData.productId||h.object.userData.department);if(hit?.object.userData.productId){openProductViewer(hit.object.userData.productId);return;}if(hit?.object.userData.department){const name=hit.object.userData.department;const category=name==='Fresh Produce'?'Fresh Food':name;state.department=departments.includes(category)?category:'All';renderDepartments();renderProducts();document.querySelector('#catalog-title').scrollIntoView({behavior:'smooth',block:'center'});}});renderer.domElement.addEventListener('pointercancel',()=>looking=false);
  document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
  document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
  mobile.querySelectorAll('[data-move]').forEach(b=>{
