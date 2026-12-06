@@ -164,7 +164,7 @@ function createScene(){
  }
  // Build the full 30 × 22 m supermarket from its published 93-placement layout.
  // Models are loaded once per unique asset, then cloned into their real-world positions.
- scene.children.slice().forEach(object=>{if(object.isMesh)scene.remove(object);});
+ // Keep the locally generated supermarket geometry visible immediately; external GLB assets enhance it progressively.
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,22),mat('#dcdcd6'));
  floor.rotation.x=-Math.PI/2;floor.position.set(0,-.035,0);floor.receiveShadow=true;scene.add(floor);
  const wallMat=mat('#eef0f2');
