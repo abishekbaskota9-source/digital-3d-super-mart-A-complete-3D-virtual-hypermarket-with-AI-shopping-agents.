@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createClient } from '@supabase/supabase-js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
@@ -242,7 +243,7 @@ function createScene(){
  });
  const resize=()=>{const w=host.clientWidth;camera.aspect=w/560;camera.updateProjectionMatrix();renderer.setSize(w,560);};const ro=new ResizeObserver(resize);ro.observe(host);
  const clock=new THREE.Clock();let frame;
- function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(gameThirdPerson&&gameAvatar){const speed=4.2*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(forward||side){const delta=dir.multiplyScalar(forward).add(strafe.multiplyScalar(side)).normalize().multiplyScalar(speed);gameAvatar.position.add(delta);gameAvatar.rotation.y=yaw+Math.atan2(side,Math.max(.001,forward));}gameAvatar.position.x=Math.max(-14,Math.min(14,gameAvatar.position.x));gameAvatar.position.z=Math.max(-10,Math.min(13,gameAvatar.position.z));const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));camera.position.copy(gameAvatar.position).addScaledVector(fwd,-4.2);camera.position.y=2.55;camera.lookAt(gameAvatar.position.x,1.25,gameAvatar.position.z);}else{if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-14.5,Math.min(14.5,camera.position.x));camera.position.z=Math.max(-10.5,Math.min(10.5,camera.position.z));}camera.position.y=1.72;setDirection();}renderer.render(scene,camera);}
+ function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(gameThirdPerson&&gameAvatar){const speed=4.2*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(forward||side){const delta=dir.multiplyScalar(forward).add(strafe.multiplyScalar(side)).normalize().multiplyScalar(speed);gameAvatar.position.add(delta);gameAvatar.rotation.y=yaw+Math.atan2(side,Math.max(.001,forward));}gameAvatar.position.x=Math.max(-14,Math.min(14,gameAvatar.position.x));gameAvatar.position.z=Math.max(-10,Math.min(13,gameAvatar.position.z));const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));camera.position.copy(gameAvatar.position).addScaledVector(fwd,-4.2);camera.position.y=2.55;camera.lookAt(gameAvatar.position.x,1.25,gameAvatar.position.z);}else{if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-14.5,Math.min(14.5,camera.position.x));camera.position.z=Math.max(-10.5,Math.min(10.5,camera.position.z));}camera.position.y=1.72;setDirection();}window.__digitalMallSync?.(gameAvatar,yaw);renderer.render(scene,camera);}
  animate();state.scene={renderer,scene,frame};
 }
 createScene();
@@ -357,35 +358,47 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductViewer();}
  <p id="avatar-status">Character settings are saved locally in this browser. Online multiplayer is not connected yet.</p></div>`;
  document.body.appendChild(modal);
  const hud=document.createElement('div');hud.className='game-hud';hud.style.display='none';hud.textContent='PLAYER · WASD / arrows to move · drag to look';document.querySelector('.scene-shell').appendChild(hud);
+ const online=document.createElement('span');online.className='game-online';online.textContent='Connecting to shared mall…';hud.appendChild(online);
  const defaults={name:'Shopper',skin:'#d99a70',outfit:'#326f9e',hair:'short'};
  let config={...defaults};
  try{config={...config,...JSON.parse(localStorage.getItem('digital3d-player')||'{}')}}catch{}
  function fill(){document.querySelector('#avatar-name').value=config.name;document.querySelector('#avatar-skin').value=config.skin;document.querySelector('#avatar-outfit').value=config.outfit;document.querySelector('#avatar-hair').value=config.hair;}
  function read(){config={name:document.querySelector('#avatar-name').value.trim()||'Shopper',skin:document.querySelector('#avatar-skin').value,outfit:document.querySelector('#avatar-outfit').value,hair:document.querySelector('#avatar-hair').value};}
- function makeAvatar(){
-  if(!state.scene?.scene)return;
-  if(gameAvatar)state.scene.scene.remove(gameAvatar);
+ function buildAvatar(look,remote=false){
   const g=new THREE.Group();
   const material=(color)=>new THREE.MeshStandardMaterial({color,roughness:.72});
   const part=(geo,color,x,y,z)=>{const mesh=new THREE.Mesh(geo,material(color));mesh.position.set(x,y,z);mesh.castShadow=true;g.add(mesh);return mesh;};
-  part(new THREE.CapsuleGeometry(.34,.72,5,12),config.outfit,0,1.05,0);
-  part(new THREE.SphereGeometry(.29,20,16),config.skin,0,1.78,0);
+  part(new THREE.CapsuleGeometry(.34,.72,5,12),look.outfit,0,1.05,0);
+  part(new THREE.SphereGeometry(.29,20,16),look.skin,0,1.78,0);
   part(new THREE.SphereGeometry(.3,16,12),'#29232a',0,1.94,-.035).scale.set(1,.48,1);
-  if(config.hair==='spiky'){for(let i=0;i<5;i++)part(new THREE.ConeGeometry(.09,.25,8),'#28232a',-.18+i*.09,2.13,0);}
-  if(config.hair==='long'){part(new THREE.CapsuleGeometry(.09,.48,4,8),'#28232a',-.27,1.63,-.02);part(new THREE.CapsuleGeometry(.09,.48,4,8),'#28232a',.27,1.63,-.02);}
-  part(new THREE.SphereGeometry(.035,10,8),'#202b36',-.105,1.81,.255);
-  part(new THREE.SphereGeometry(.035,10,8),'#202b36',.105,1.81,.255);
-  part(new THREE.CapsuleGeometry(.11,.48,4,8),'#27384a',-.16,.36,0);
-  part(new THREE.CapsuleGeometry(.11,.48,4,8),'#27384a',.16,.36,0);
-  part(new THREE.BoxGeometry(.25,.12,.38),'#d4b17b',-.16,.08,.04);
-  part(new THREE.BoxGeometry(.25,.12,.38),'#d4b17b',.16,.08,.04);
+  if(look.hair==='spiky'){for(let i=0;i<5;i++)part(new THREE.ConeGeometry(.09,.25,8),'#28232a',-.18+i*.09,2.13,0);}
+  if(look.hair==='long'){part(new THREE.CapsuleGeometry(.09,.48,4,8),'#28232a',-.27,1.63,-.02);part(new THREE.CapsuleGeometry(.09,.48,4,8),'#28232a',.27,1.63,-.02);}
+  part(new THREE.SphereGeometry(.035,10,8),'#202b36',-.105,1.81,.255);part(new THREE.SphereGeometry(.035,10,8),'#202b36',.105,1.81,.255);
+  part(new THREE.CapsuleGeometry(.11,.48,4,8),'#27384a',-.16,.36,0);part(new THREE.CapsuleGeometry(.11,.48,4,8),'#27384a',.16,.36,0);
+  part(new THREE.BoxGeometry(.25,.12,.38),'#d4b17b',-.16,.08,.04);part(new THREE.BoxGeometry(.25,.12,.38),'#d4b17b',.16,.08,.04);
+  g.userData.playerName=look.name||'Shopper';return g;
+ }
+ function makeAvatar(){
+  if(!state.scene?.scene)return;
+  if(gameAvatar)state.scene.scene.remove(gameAvatar);
+  const g=buildAvatar(config);
   g.position.set(2,0,10);g.userData.playerName=config.name;state.scene.scene.add(g);gameAvatar=g;
  }
  function save(){read();localStorage.setItem('digital3d-player',JSON.stringify(config));makeAvatar();document.querySelector('#avatar-status').textContent='Saved! Your character is ready on this device.';toast('Character saved');}
+ const remotePlayers=new Map();
+ const playerId=crypto.randomUUID();
+ let mallChannel=null,lastBroadcast=0,multiplayerReady=false;
+ function showOnline(msg){online.textContent=msg;}
+ function removeRemote(id){const item=remotePlayers.get(id);if(item){state.scene.scene.remove(item.group);remotePlayers.delete(id);}}
+ function upsertRemote(p){if(!p||p.id===playerId||!state.scene?.scene)return;let item=remotePlayers.get(p.id);if(!item){const group=buildAvatar(p.look||{name:p.name,skin:defaults.skin,outfit:defaults.outfit,hair:defaults.hair},true);const tag=document.createElement('div');tag.className='remote-player-label';tag.textContent=p.name||'Shopper';item={group,tag};remotePlayers.set(p.id,item);state.scene.scene.add(group);}item.group.position.set(Math.max(-14,Math.min(14,Number(p.x)||0)),0,Math.max(-10,Math.min(13,Number(p.z)||0)));item.group.rotation.y=Number(p.yaw)||0;item.tag.textContent=p.name||'Shopper';}
+ async function connectMall(){const url=import.meta.env.VITE_SUPABASE_URL;const key=import.meta.env.VITE_SUPABASE_ANON_KEY;if(!url||!key){showOnline('OFFLINE · Add Supabase project keys to enable shared players');return;}try{const supabase=createClient(url,key,{realtime:{params:{eventsPerSecond:20}}});mallChannel=supabase.channel('digital-3d-super-mart-main-mall',{config:{presence:{key:playerId},broadcast:{self:false}}});mallChannel.on('broadcast',{event:'player-move'},({payload})=>upsertRemote(payload));mallChannel.on('presence',{event:'sync'},()=>{const all=mallChannel.presenceState();for(const [id,entries] of Object.entries(all)){if(id!==playerId&&entries?.[0]){const p=entries[0];upsertRemote({...p,id});}}for(const id of remotePlayers.keys()){if(!all[id])removeRemote(id);}});mallChannel.on('presence',{event:'leave'},({key})=>removeRemote(key));mallChannel.subscribe(async status=>{if(status==='SUBSCRIBED'){multiplayerReady=true;await mallChannel.track({id:playerId,name:config.name,look:config,x:gameAvatar?.position.x||2,z:gameAvatar?.position.z||10,yaw:0});showOnline('● LIVE MALL · You are connected');}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){multiplayerReady=false;showOnline('Connection error · retrying…');}});}catch(err){showOnline('Could not connect · check Supabase settings');console.error('Mall realtime connection failed',err);}}
+ window.__digitalMallSync=(avatar,angle)=>{if(!multiplayerReady||!mallChannel||!avatar)return;const now=performance.now();if(now-lastBroadcast<100)return;lastBroadcast=now;const payload={id:playerId,name:config.name,look:config,x:avatar.position.x,z:avatar.position.z,yaw:angle};mallChannel.send({type:'broadcast',event:'player-move',payload});};
+
  launch.addEventListener('click',()=>{fill();modal.classList.add('open');});
  document.querySelector('#avatar-close').addEventListener('click',()=>modal.classList.remove('open'));
  document.querySelector('#avatar-save').addEventListener('click',save);
  document.querySelector('#avatar-start').addEventListener('click',()=>{save();gameThirdPerson=true;modal.classList.remove('open');hud.style.display='block';const btn=document.querySelector('.walk-start');if(btn){btn.textContent='✓ Third-person game active';btn.classList.add('active');}document.querySelector('#virtual-store').scrollIntoView({behavior:'smooth'});toast('Welcome to the 3D shopping mall, '+config.name+'!');});
  fill();
  makeAvatar();
+ connectMall();
 })();
