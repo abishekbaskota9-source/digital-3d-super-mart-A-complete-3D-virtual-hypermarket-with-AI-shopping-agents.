@@ -64,7 +64,8 @@ function renderProducts(){
  document.querySelector('#product-count').textContent=list.length+' products';
  document.querySelector('#products').innerHTML=list.length?list.map(p=>`
  <article class="product-card"><div class="product-visual"><span class="product-tag">${p.tag}</span><span class="product-emoji">${p.emoji}</span><span class="product-category">${p.category}</span><button class="view-3d" data-view="${p.id}">↗ View in 3D</button></div><div class="product-info"><h3>${p.name}</h3><span class="unit">${p.unit}</span><div class="product-buy"><b>${money(p.price)}</b><button data-add="${p.id}" aria-label="Add ${p.name}">+</button></div></div></article>`).join(''):'<div class="empty-state">No products match your search. Try another keyword or department.</div>';
- document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(Number(b.dataset.add))));\n document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>openProductViewer(Number(b.dataset.view))));
+ document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addToCart(Number(b.dataset.add))));
+ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>openProductViewer(Number(b.dataset.view))));
 }
 function addToCart(id){state.cart.set(id,(state.cart.get(id)||0)+1);renderCart();toast('Added to your cart');}
 function renderCart(){
