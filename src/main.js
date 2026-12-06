@@ -15,7 +15,7 @@ const products = [
   {id:11,name:'Orange Juice',category:'Grocery',price:180,unit:'1 L',emoji:'🧃',tag:'Popular'},
   {id:12,name:'LED Desk Lamp',category:'Electronics',price:1599,unit:'1 pc',emoji:'💡',tag:'Smart'}
 ];
-const departments=['All','Grocery','Fresh Food','Electronics','Fashion','Home & Kitchen','Beauty','Kids & Baby','Household','Stationery'];
+const departments=['All','Grocery','Fresh Food','Meat & Dairy','Bakery','Beverages','Electronics','Fashion','Home & Kitchen','Beauty','Kids & Baby','Household','Stationery & Health'];
 const state={department:'All',query:'',cart:new Map(),scene:null};
 const money=n=>'NPR '+n.toLocaleString('en-IN');
 const root=document.querySelector('#root');
@@ -54,7 +54,7 @@ root.innerHTML=`
 
 function renderDepartments(){
  const el=document.querySelector('#departments');
- el.innerHTML=departments.map((d,i)=>`<button class="dept ${state.department===d?'active':''}" data-dept="${d}"><span>${['✦','🛒','🥬','📱','👕','🏠','✨','🧸','🧼','📚'][i]}</span>${d}</button>`).join('');
+ el.innerHTML=departments.map((d,i)=>`<button class="dept ${state.department===d?'active':''}" data-dept="${d}"><span>${['✦','🛒','🥬','🥛','🥐','🧃','📱','👕','🏠','✨','🧸','🧼','📚'][i]}</span>${d}</button>`).join('');
  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.department=b.dataset.dept;renderDepartments();renderProducts();}));
 }
 function renderProducts(){
@@ -91,55 +91,96 @@ renderDepartments();renderProducts();renderCart();
 
 function createScene(){
  const host=document.querySelector('#scene');
- const scene=new THREE.Scene();scene.background=new THREE.Color('#dfe8ef');scene.fog=new THREE.Fog('#dfe8ef',22,48);
- const camera=new THREE.PerspectiveCamera(48,host.clientWidth/390,0.1,100);camera.position.set(9,7,13);
- const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,390);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xffffff,0x73849a,2.1));
- const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.position.set(7,12,8);sun.castShadow=true;scene.add(sun);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(25,20),new THREE.MeshStandardMaterial({color:'#e8edf0',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;scene.add(floor);
- const mat=(color,roughness=.7)=>new THREE.MeshStandardMaterial({color,roughness});
- function block(w,h,d,x,y,z,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
- // Store perimeter and glowing entrance
- block(18,.25,11,0,0,0,'#c6d1d8');
- block(18,4,.25,0,2,-5.5,'#f7fafc');block(.25,4,11,-9,2,0,'#f7fafc');block(.25,4,11,9,2,0,'#f7fafc');
- block(5,.18,.3,0,4,-5.25,'#172b48');
- // Department shelves in neat parallel aisles
- const shelfColors=['#8eae91','#d8a65c','#8ca9c7','#b99cc8','#d68f83'];
- for(let aisle=0;aisle<5;aisle++){
-   const x=-6.8+aisle*3.4;
-   block(2.1,2.15,.85,x,1.08,-1.4,'#35465b');
-   block(2.1,2.15,.85,x,1.08,2.0,'#35465b');
-   for(let level=0;level<3;level++){
-     block(2.03,.07,.9,x,0.45+level*.67,-1.4,'#d9e1e7');
-     block(2.03,.07,.9,x,0.45+level*.67,2.0,'#d9e1e7');
-     for(let n=0;n<6;n++){
-       const colors=[shelfColors[(n+aisle)%shelfColors.length],'#e8c66c','#e4edf0','#8bb7a5'];
-       const box=block(.23,.34,.27,x-.82+n*.33,.66+level*.67,-1.38,colors[(n+level)%4]);box.position.z=-1.38;
-       block(.23,.34,.27,x-.82+n*.33,.66+level*.67,2.02,colors[(n+aisle+level)%4]);
-     }
-   }
-   block(2.2,.16,1.02,x,2.35,-1.4,'#24364f');block(2.2,.16,1.02,x,2.35,2,'#24364f');
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#dce8ef');scene.fog=new THREE.Fog('#dce8ef',28,62);
+ const camera=new THREE.PerspectiveCamera(72,host.clientWidth/560,.1,120);camera.position.set(0,1.72,13.2);
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,560);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x73849a,2.2));
+ const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(-7,14,8);key.castShadow=true;scene.add(key);
+ const mat=(color,roughness=.72,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+ function block(w,h,d,x,y,z,color,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,opts.roughness??.72,opts.metalness??0));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+ function sign(text,x,y,z,w=3.7,color='#172b48'){
+  const cv=document.createElement('canvas');cv.width=768;cv.height=180;const cx=cv.getContext('2d');cx.fillStyle=color;cx.fillRect(0,0,768,180);cx.fillStyle='#f2cc7b';cx.font='bold 52px Arial';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text.toUpperCase(),384,90);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,.85),new THREE.MeshBasicMaterial({map:tx}));mesh.position.set(x,y,z);scene.add(mesh);return mesh;
  }
- // Checkout islands
- for(let i=0;i<3;i++){block(2.2,.95,1.05,-5+i*5,.48,4.35,'#273c57');block(.75,.12,.65,-5+i*5,.98,4.35,'#e4b75d');}
- // Ceiling lights
- for(let i=0;i<5;i++){const light=new THREE.PointLight(0xffffff,16,8);light.position.set(-6+i*3,4.4,-.2);scene.add(light);}
- // Store sign
- const sign=block(6,.75,.18,0,3.55,-5.25,'#172b48');
- const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=180;const ctx=canvas.getContext('2d');ctx.fillStyle='#172b48';ctx.fillRect(0,0,1024,180);ctx.fillStyle='#f1c66b';ctx.font='bold 78px Arial';ctx.textAlign='center';ctx.fillText('DIGITAL 3D SUPER MART',512,116);const texture=new THREE.CanvasTexture(canvas);const signFace=new THREE.Mesh(new THREE.PlaneGeometry(5.8,.62),new THREE.MeshBasicMaterial({map:texture}));signFace.position.set(0,3.55,-5.14);scene.add(signFace);
- // Orbit-like pointer controls without dependencies
- let dragging=false,px=0,py=0,theta=.62,phi=1.08,radius=17,auto=true;
- const updateCamera=()=>{phi=Math.max(.35,Math.min(1.48,phi));camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,1,0);};
- updateCamera();
- renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
- renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;theta-=(e.clientX-px)*.008;phi+=(e.clientY-py)*.006;px=e.clientX;py=e.clientY;auto=false;updateCamera();});
- renderer.domElement.addEventListener('pointerup',()=>dragging=false);
- renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(10,Math.min(25,radius+e.deltaY*.015));updateCamera();},{passive:true});
- document.querySelector('#rotate').addEventListener('click',e=>{auto=!auto;e.currentTarget.classList.toggle('selected',auto);e.currentTarget.textContent=auto?'⟳ Auto rotate':'Ⅱ Pause rotation';});
- document.querySelector('#reset-view').addEventListener('click',()=>{theta=.62;phi=1.08;radius=17;auto=true;updateCamera();document.querySelector('#rotate').textContent='⟳ Auto rotate';});
- const resize=()=>{const w=host.clientWidth;camera.aspect=w/390;camera.updateProjectionMatrix();renderer.setSize(w,390);};new ResizeObserver(resize).observe(host);
- let frame;const animate=()=>{frame=requestAnimationFrame(animate);if(auto&&!dragging){theta+=.0017;updateCamera();}renderer.render(scene,camera);};animate();
- state.scene={renderer,scene,frame};
+ // Store shell, polished floor and a bright glass-front entrance
+ block(34,.28,31,0,-.18,0,'#d4dde2');block(34,5,.35,0,2.45,-15.5,'#f3f7f8');block(.35,5,31,-17,2.45,0,'#f3f7f8');block(.35,5,31,17,2.45,0,'#f3f7f8');
+ block(34,.35,.35,0,4.9,0,'#e9eef1');block(34,.12,31,0,4.75,0,'#edf2f4');
+ // Entrance fascia and welcome sign
+ block(12,.8,.35,0,4.15,15.25,'#172b48');sign('Welcome to Digital 3D Super Mart',0,4.15,15.06,11.5);
+ // Ceiling light panels in long rows
+ for(let x=-13;x<=13;x+=4.3)for(let z=-12;z<=12;z+=6){block(2.2,.08,1.1,x,4.62,z,'#fff4cf',{roughness:.25});const lamp=new THREE.PointLight(0xfff3d5,10,9);lamp.position.set(x,4.3,z);scene.add(lamp);}
+ // Department plan, with real aisle labels and shelf banks
+ const depts=[
+  {name:'Grocery',x:-13,z:-9,color:'#4e8b67',icon:'🛒'},
+  {name:'Fresh Produce',x:-8,z:-9,color:'#4e8b67',icon:'🥬'},
+  {name:'Meat & Dairy',x:-3,z:-9,color:'#4e8b67',icon:'🥛'},
+  {name:'Bakery',x:2,z:-9,color:'#b47a3d',icon:'🥐'},
+  {name:'Beverages',x:7,z:-9,color:'#4e8b67',icon:'🧃'},
+  {name:'Electronics',x:12,z:-9,color:'#416e9d',icon:'📱'},
+  {name:'Fashion',x:-13,z:2,color:'#8c679f',icon:'👕'},
+  {name:'Home & Kitchen',x:-8,z:2,color:'#9a8050',icon:'🍳'},
+  {name:'Beauty',x:-3,z:2,color:'#b56d8c',icon:'✨'},
+  {name:'Kids & Baby',x:2,z:2,color:'#b56d8c',icon:'🧸'},
+  {name:'Household',x:7,z:2,color:'#5e8b91',icon:'🧼'},
+  {name:'Stationery & Health',x:12,z:2,color:'#5876a2',icon:'📚'}
+ ];
+ const shelfMat='#344b62',shelfEdge='#b8c6d0';
+ depts.forEach((d,i)=>{
+  // Department header suspended above each zone
+  block(3.9,.18,.18,d.x,3.55,d.z,'#172b48');sign(d.name,d.x,3.56,d.z-.11,3.65,d.color);
+  // Two facing gondola shelves, leaving a walking lane between each department
+  for(const side of [-1,1]){
+   const sx=d.x+side*1.7, sz=d.z+1.45;
+   block(1.35,2.35,.55,sx,1.18,sz,shelfMat);
+   for(let level=0;level<4;level++){
+    block(1.42,.075,.66,sx,.42+level*.56,sz,shelfEdge);
+    for(let n=0;n<4;n++){
+     const colors=[d.color,'#e5bd6e','#e9eff2','#789bb3','#d58e77'];
+     const h=.25+(n%2)*.08;
+     const p=block(.24,h,.27,sx-.48+n*.32,.57+level*.56,sz-.05,colors[(n+level+i)%colors.length]);
+     p.rotation.y=(n%2)*.08;
+     // Package caps add silhouette variation to shelf stock
+     if((n+level)%3===0)block(.25,.045,.28,sx-.48+n*.32,.57+level*.56+h/2+.02,sz-.05,'#f4d78e');
+    }
+   }
+   block(1.48,.13,.72,sx,2.45,sz,'#25384e');
+  }
+ });
+ // Wide central cross-aisles and front checkout counters
+ for(let i=0;i<4;i++){
+  const x=-11+i*7.3;block(2.7,1.05,1.15,x,.52,12.1,'#253b55');block(.9,.08,.72,x,.98,12.1,'#e6bb68');block(.5,.18,.5,x,1.08,12.1,'#93b8c6');
+ }
+ sign('Checkout & Customer Service',0,2.25,13.4,7.5,'#243b55');
+ // A few larger recognizable product-shaped display props near the entrance
+ for(let i=0;i<5;i++){
+  const x=-11+i*5.5;const box=block(.7,1.15,.58,x,.58,8.7,['#c77c43','#5a9a73','#d9b65d','#6c91b5','#c66f77'][i]);box.rotation.y=.12*i;
+  block(.78,.08,.66,x,1.2,8.7,'#f0d28e');
+ }
+ // Interactive first-person walk controls: keyboard/mouse on desktop, touch buttons on phones
+ let yaw=0,pitch=0,locked=false,auto=false;
+ const keys={};let move={forward:false,back:false,left:false,right:false};
+ const startBtn=document.createElement('button');startBtn.className='walk-start';startBtn.textContent='▶ Enter store & walk';host.appendChild(startBtn);
+ const mobile=document.createElement('div');mobile.className='walk-pad';mobile.innerHTML='<button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>';host.appendChild(mobile);
+ const help=document.querySelector('.scene-help');if(help)help.textContent='Tap Enter to walk · WASD / arrows · Drag to look';
+ function look(dx,dy){yaw-=dx*.0035;pitch=Math.max(-1.05,Math.min(1.05,pitch-dy*.003));}
+ function setDirection(){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+ startBtn.addEventListener('click',()=>{startBtn.textContent='✓ Walking mode active';startBtn.classList.add('active');if(!/iPhone|iPad|Android/i.test(navigator.userAgent)&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
+ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
+ document.addEventListener('mousemove',e=>{if(locked){look(e.movementX,e.movementY);setDirection();}});
+ let looking=false,lastX=0,lastY=0;
+ renderer.domElement.addEventListener('pointerdown',e=>{if(locked)return;looking=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+ renderer.domElement.addEventListener('pointermove',e=>{if(!looking||locked)return;look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;setDirection();});
+ renderer.domElement.addEventListener('pointerup',()=>looking=false);renderer.domElement.addEventListener('pointercancel',()=>looking=false);
+ document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
+ document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+ mobile.querySelectorAll('[data-move]').forEach(b=>{
+  const k=b.dataset.move;const down=e=>{e.preventDefault();move[k]=true;};const up=e=>{e.preventDefault();move[k]=false;};
+  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
+ });
+ const resize=()=>{const w=host.clientWidth;camera.aspect=w/560;camera.updateProjectionMatrix();renderer.setSize(w,560);};const ro=new ResizeObserver(resize);ro.observe(host);
+ const clock=new THREE.Clock();let frame;
+ function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-15.5,Math.min(15.5,camera.position.x));camera.position.z=Math.max(-14,Math.min(14,camera.position.z));}camera.position.y=1.72;setDirection();renderer.render(scene,camera);}
+ animate();state.scene={renderer,scene,frame};
 }
 createScene();
 
