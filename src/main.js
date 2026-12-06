@@ -177,7 +177,7 @@ function createScene(){
  fetch(layoutUrl).then(r=>{if(!r.ok)throw new Error('Layout request failed');return r.json();}).then(payload=>{
    const data=payload.data;const placements=data.scene.placements;const urls=new Map(data.assets.map(asset=>[asset.slug,asset.cdnUrl]));
    const unique=[...new Set(placements.map(item=>item.asset))];
-   return Promise.all(unique.map(slug=>{const url=urls.get(slug);if(!url)throw new Error('Missing asset URL: '+slug);return assetLoader.loadAsync(url).then(gltf=>[slug,gltf.scene]);})).then(entries=>{
+   return Promise.all(unique.map(slug=>{const url=urls.get(slug);if(!url)throw new Error('Missing asset URL: '+slug);return assetLoader.loadAsync(url).then(gltf=>[slug,gltf.scene]);})).then(async entries=>{
      const models=new Map(entries);placements.forEach(item=>{const base=models.get(item.asset);const instance=base.clone(true);instance.position.set(item.position[0],item.position[1],item.position[2]);instance.rotation.y=THREE.MathUtils.degToRad(item.rotation||0);instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});instance.userData.assetSlug=item.asset;scene.add(instance);});
      // Add the complete CC0 food/grocery asset showcase: 149 individual models
      // composed in one lightweight GLB, rather than fake coloured shelf blocks.
