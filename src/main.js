@@ -132,9 +132,6 @@ function createScene(){
  ];
  const shelfMat='#344b62',shelfEdge='#b8c6d0';
  depts.forEach((d,i)=>{
-  // Load real-world scale CC0 GLB produce display assets.
- const assetLoader=new GLTFLoader();
- assetLoader.load('https://cdn.3dassets.dev/assets/24460/v1/model.glb',gltf=>{const display=gltf.scene;display.position.set(-8,0,-5.7);display.scale.setScalar(1.05);scene.add(display);},undefined,()=>{});
  // Department header suspended above each zone
   block(3.9,.18,.18,d.x,3.55,d.z,'#172b48');sign(d.name,d.x,3.56,d.z-.11,3.65,d.color);
   // Two facing gondola shelves, leaving a walking lane between each department
@@ -165,6 +162,20 @@ function createScene(){
   const x=-11+i*5.5;const box=block(.7,1.15,.58,x,.58,8.7,['#c77c43','#5a9a73','#d9b65d','#6c91b5','#c66f77'][i]);box.rotation.y=.12*i;
   block(.78,.08,.66,x,1.2,8.7,'#f0d28e');
  }
+ // Replace the block-built mock shop with a real-scale CC0 supermarket environment.
+ // The scene contains checkout lanes, stocked gondola fixtures, chillers, freezers,
+ // bakery/deli displays, produce bins, trolleys and baskets at real metre scale.
+ scene.children.slice().forEach(object=>{if(object.isMesh)scene.remove(object);});
+ camera.position.set(2,1.72,10);
+ yaw=Math.PI;
+ const supermarketLoader=new GLTFLoader();
+ supermarketLoader.load('https://cdn.3dassets.dev/assets/26952/v1/model.glb',gltf=>{
+   const realStore=gltf.scene;
+   realStore.name='Digital 3D Super Mart — CC0 supermarket environment';
+   realStore.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+   scene.add(realStore);
+   toast('Real 3D supermarket environment loaded');
+ },undefined,()=>toast('3D environment could not load. Check internet connection.'));
  // Interactive first-person walk controls: keyboard/mouse on desktop, touch buttons on phones
  let yaw=0,pitch=0,locked=false,auto=false;
  const keys={};let move={forward:false,back:false,left:false,right:false};
@@ -188,7 +199,7 @@ function createScene(){
  });
  const resize=()=>{const w=host.clientWidth;camera.aspect=w/560;camera.updateProjectionMatrix();renderer.setSize(w,560);};const ro=new ResizeObserver(resize);ro.observe(host);
  const clock=new THREE.Clock();let frame;
- function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-15.5,Math.min(15.5,camera.position.x));camera.position.z=Math.max(-14,Math.min(14,camera.position.z));}camera.position.y=1.72;setDirection();renderer.render(scene,camera);}
+ function animate(){frame=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const forward=Number(keys.w||keys.arrowup||move.forward)-Number(keys.s||keys.arrowdown||move.back);const side=Number(keys.d||keys.arrowright||move.right)-Number(keys.a||keys.arrowleft||move.left);if(forward||side){const speed=5.1*dt;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const strafe=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(dir,forward*speed);camera.position.addScaledVector(strafe,side*speed);camera.position.x=Math.max(-14.5,Math.min(14.5,camera.position.x));camera.position.z=Math.max(-10.5,Math.min(10.5,camera.position.z));}camera.position.y=1.72;setDirection();renderer.render(scene,camera);}
  animate();state.scene={renderer,scene,frame};
 }
 createScene();
