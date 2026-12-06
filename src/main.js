@@ -12,15 +12,15 @@ const products = [
   {id:7,name:'Daily Face Wash',category:'Beauty',price:425,unit:'100 ml',emoji:'🧴',tag:'Care'},
   {id:8,name:'Baby Care Pack',category:'Kids & Baby',price:1299,unit:'1 pack',emoji:'🧸',tag:'Gentle'},
   {id:9,name:'Laundry Detergent',category:'Household',price:575,unit:'2 kg',emoji:'🫧',tag:'Essential'},
-  {id:10,name:'Notebook Set',category:'Stationery & Health',price:250,unit:'5 pcs',emoji:'📚',tag:'School'},
+  {id:10,name:'Notebook Set',category:'Stationery',price:250,unit:'5 pcs',emoji:'📚',tag:'School'},
   {id:11,name:'Orange Juice',category:'Grocery',price:180,unit:'1 L',emoji:'🧃',tag:'Popular'},
   {id:12,name:'LED Desk Lamp',category:'Electronics',price:1599,unit:'1 pc',emoji:'💡',tag:'Smart'},
   {id:13,name:'Farm Fresh Eggs',category:'Meat & Dairy',price:260,unit:'12 pcs',emoji:'🥚',tag:'Fresh'},
   {id:14,name:'Butter Croissant',category:'Bakery',price:160,unit:'2 pcs',emoji:'🥐',tag:'Baked today'},
   {id:15,name:'Mineral Water',category:'Beverages',price:35,unit:'1 L',emoji:'💧',tag:'Daily'},
-  {id:16,name:'First Aid Kit',category:'Stationery & Health',price:650,unit:'1 kit',emoji:'🩹',tag:'Care'}
+  {id:16,name:'First Aid Kit',category:'Health & Care',price:650,unit:'1 kit',emoji:'🩹',tag:'Care'}
 ];
-const departments=['All','Grocery','Fresh Food','Meat & Dairy','Bakery','Beverages','Electronics','Fashion','Home & Kitchen','Beauty','Kids & Baby','Household','Stationery & Health'];
+const departments=['All','Grocery','Fresh Food','Meat & Dairy','Bakery','Beverages','Electronics','Fashion','Home & Kitchen','Beauty','Kids & Baby','Household','Stationery','Health & Care'];
 const state={department:'All',query:'',cart:new Map(),scene:null};
 const money=n=>'NPR '+n.toLocaleString('en-IN');
 const root=document.querySelector('#root');
@@ -59,7 +59,7 @@ root.innerHTML=`
 
 function renderDepartments(){
  const el=document.querySelector('#departments');
- el.innerHTML=departments.map((d,i)=>`<button class="dept ${state.department===d?'active':''}" data-dept="${d}"><span>${['✦','🛒','🥬','🥛','🥐','🧃','📱','👕','🏠','✨','🧸','🧼','📚'][i]}</span>${d}</button>`).join('');
+ el.innerHTML=departments.map((d,i)=>`<button class="dept ${state.department===d?'active':''}" data-dept="${d}"><span>${['✦','🛒','🥬','🥛','🥐','🧃','📱','👕','🏠','✨','🧸','🧼','📚','🩹'][i]}</span>${d}</button>`).join('');
  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{state.department=b.dataset.dept;renderDepartments();renderProducts();}));
 }
 function renderProducts(){
@@ -127,7 +127,8 @@ function createScene(){
   {name:'Beauty',x:-3,z:2,color:'#b56d8c',icon:'✨'},
   {name:'Kids & Baby',x:2,z:2,color:'#b56d8c',icon:'🧸'},
   {name:'Household',x:7,z:2,color:'#5e8b91',icon:'🧼'},
-  {name:'Stationery & Health',x:12,z:2,color:'#5876a2',icon:'📚'}
+  {name:'Stationery',x:12,z:2,color:'#5876a2',icon:'📚'},
+  {name:'Health & Care',x:12,z:8,color:'#4d8d82',icon:'🩹'}
  ];
  const shelfMat='#344b62',shelfEdge='#b8c6d0';
  depts.forEach((d,i)=>{
