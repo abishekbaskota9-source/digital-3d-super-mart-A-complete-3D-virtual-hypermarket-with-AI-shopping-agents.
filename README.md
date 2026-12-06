@@ -20,13 +20,13 @@ npm run preview
 
 - Interactive Three.js supermarket floor with aisles, shelves, sample products, checkout counters and store signage
 - Drag-to-rotate, zoom and auto-rotation controls
-- Responsive catalogue with 10 department filters and product search
+- Interactive procedural 3D product viewer for all 12 sample catalogue items, with drag rotation, auto-rotation, zoom and reset controls\n- Responsive catalogue with 10 department filters and product search
 - Shopping cart with quantity controls and subtotal calculation
 - Demo-only checkout notice; no payment is collected
 
 ## Current limitations
 
-This is an early front-end prototype using illustrative sample products and prices. It does **not** yet include a production database, customer accounts, live inventory, payment processing, delivery integrations, or a deployed public website. Sample prices and catalogue data must be verified before real sales.
+This is an early front-end prototype using illustrative sample products, prices and procedural 3D models. Product models are visual approximations, not verified manufacturer CAD models or exact packaging scans. It does **not** yet include a production database, customer accounts, live inventory, payment processing, delivery integrations, or a deployed public website. Sample prices and catalogue data must be verified before real sales.
 
 ## Next milestones
 
