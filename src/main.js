@@ -197,7 +197,7 @@ function makeProductModel(p){
 }
 function closeProductViewer(){
  const modal=document.querySelector('#product-viewer');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
- cancelAnimationFrame(productViewer.frame);if(productViewer.renderer){productViewer.renderer.dispose();productViewer.renderer.domElement.remove();productViewer.renderer=null;}
+ cancelAnimationFrame(productViewer.frame);if(productViewer.resizeObserver){productViewer.resizeObserver.disconnect();productViewer.resizeObserver=null;}if(productViewer.renderer){productViewer.renderer.dispose();productViewer.renderer.domElement.remove();productViewer.renderer=null;}
 }
 function openProductViewer(id){
  const p=products.find(x=>x.id===id);if(!p)return;closeProductViewer();
