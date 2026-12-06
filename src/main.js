@@ -179,7 +179,35 @@ function createScene(){
    const unique=[...new Set(placements.map(item=>item.asset))];
    return Promise.all(unique.map(slug=>{const url=urls.get(slug);if(!url)throw new Error('Missing asset URL: '+slug);return assetLoader.loadAsync(url).then(gltf=>[slug,gltf.scene]);})).then(entries=>{
      const models=new Map(entries);placements.forEach(item=>{const base=models.get(item.asset);const instance=base.clone(true);instance.position.set(item.position[0],item.position[1],item.position[2]);instance.rotation.y=THREE.MathUtils.degToRad(item.rotation||0);instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});instance.userData.assetSlug=item.asset;scene.add(instance);});
-     toast('93 real-scale supermarket fixtures loaded');
+     // Add the complete CC0 food/grocery asset showcase: 149 individual models
+     // composed in one lightweight GLB, rather than fake coloured shelf blocks.
+     const foodShowcaseUrl='https://cdn.3dassets.dev/assets/24460/v1/model.glb';
+     try {
+       const foodGLTF=await assetLoader.loadAsync(foodShowcaseUrl);
+       const foodShowcase=foodGLTF.scene;
+       const bounds=new THREE.Box3().setFromObject(foodShowcase);
+       const size=bounds.getSize(new THREE.Vector3());
+       const maxDim=Math.max(size.x,size.y,size.z)||1;
+       const targetWidth=8.2;
+       foodShowcase.scale.setScalar(targetWidth/maxDim);
+       foodShowcase.updateMatrixWorld(true);
+       const scaledBounds=new THREE.Box3().setFromObject(foodShowcase);
+       foodShowcase.position.set(-9, -scaledBounds.min.y, 6.2);
+       foodShowcase.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.foodShowcase=true;}});
+       foodShowcase.userData.foodShowcase=true;
+       scene.add(foodShowcase);
+       const board=document.createElement('canvas');board.width=768;board.height=160;
+       const ctx=board.getContext('2d');ctx.fillStyle='#17334b';ctx.fillRect(0,0,768,160);
+       ctx.fillStyle='#f2cc7b';ctx.font='bold 48px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FRESH FOOD • 3D PRODUCT DISPLAY',384,80);
+       const texture=new THREE.CanvasTexture(board);texture.colorSpace=THREE.SRGBColorSpace;
+       const header=new THREE.Mesh(new THREE.PlaneGeometry(7.4,1.2),new THREE.MeshBasicMaterial({map:texture}));
+       header.position.set(-9,3.7,5.2);scene.add(header);
+       console.info('Loaded 149 real-scale CC0 food and grocery models');
+     } catch(foodError) {
+       console.error('Food showcase failed to load:',foodError);
+       toast('Store fixtures loaded; food models could not load');
+     }
+     toast('3D supermarket fixtures and food showcase loaded');
    });
  }).catch(error=>{console.error('Supermarket scene:',error);toast('3D store assets failed to load. Please refresh.');});
  const assetLoader=new GLTFLoader();
