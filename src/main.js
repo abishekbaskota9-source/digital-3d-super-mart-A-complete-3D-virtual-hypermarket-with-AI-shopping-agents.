@@ -162,20 +162,27 @@ function createScene(){
   const x=-11+i*5.5;const box=block(.7,1.15,.58,x,.58,8.7,['#c77c43','#5a9a73','#d9b65d','#6c91b5','#c66f77'][i]);box.rotation.y=.12*i;
   block(.78,.08,.66,x,1.2,8.7,'#f0d28e');
  }
- // Replace the block-built mock shop with a real-scale CC0 supermarket environment.
- // The scene contains checkout lanes, stocked gondola fixtures, chillers, freezers,
- // bakery/deli displays, produce bins, trolleys and baskets at real metre scale.
+ // Build the full 30 × 22 m supermarket from its published 93-placement layout.
+ // Models are loaded once per unique asset, then cloned into their real-world positions.
  scene.children.slice().forEach(object=>{if(object.isMesh)scene.remove(object);});
- camera.position.set(2,1.72,10);
- yaw=Math.PI;
- const supermarketLoader=new GLTFLoader();
- supermarketLoader.load('https://cdn.3dassets.dev/assets/26952/v1/model.glb',gltf=>{
-   const realStore=gltf.scene;
-   realStore.name='Digital 3D Super Mart — CC0 supermarket environment';
-   realStore.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
-   scene.add(realStore);
-   toast('Real 3D supermarket environment loaded');
- },undefined,()=>toast('3D environment could not load. Check internet connection.'));
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,22),mat('#dcdcd6'));
+ floor.rotation.x=-Math.PI/2;floor.position.set(0,-.035,0);floor.receiveShadow=true;scene.add(floor);
+ const wallMat=mat('#eef0f2');
+ const backWall=new THREE.Mesh(new THREE.BoxGeometry(30,.12,6),wallMat);backWall.position.set(0,3,-11);scene.add(backWall);
+ const leftWall=new THREE.Mesh(new THREE.BoxGeometry(.12,6,22),wallMat);leftWall.position.set(-15,3,0);scene.add(leftWall);
+ const rightWall=leftWall.clone();rightWall.position.x=15;scene.add(rightWall);
+ for(let x=-12;x<=12;x+=4){const lamp=new THREE.PointLight(0xf4f5ff,16,12);lamp.position.set(x,5.2,0);scene.add(lamp);}
+ camera.position.set(2,1.72,10);yaw=Math.PI;pitch=0;
+ const layoutUrl='https://3dassets.dev/api/v1/demos/supermarket-operations';
+ fetch(layoutUrl).then(r=>{if(!r.ok)throw new Error('Layout request failed');return r.json();}).then(payload=>{
+   const data=payload.data;const placements=data.scene.placements;const urls=new Map(data.assets.map(asset=>[asset.slug,asset.cdnUrl]));
+   const unique=[...new Set(placements.map(item=>item.asset))];
+   return Promise.all(unique.map(slug=>{const url=urls.get(slug);if(!url)throw new Error('Missing asset URL: '+slug);return assetLoader.loadAsync(url).then(gltf=>[slug,gltf.scene]);})).then(entries=>{
+     const models=new Map(entries);placements.forEach(item=>{const base=models.get(item.asset);const instance=base.clone(true);instance.position.set(item.position[0],item.position[1],item.position[2]);instance.rotation.y=THREE.MathUtils.degToRad(item.rotation||0);instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});instance.userData.assetSlug=item.asset;scene.add(instance);});
+     toast('93 real-scale supermarket fixtures loaded');
+   });
+ }).catch(error=>{console.error('Supermarket scene:',error);toast('3D store assets failed to load. Please refresh.');});
+ const assetLoader=new GLTFLoader();
  // Interactive first-person walk controls: keyboard/mouse on desktop, touch buttons on phones
  let yaw=0,pitch=0,locked=false,auto=false;
  const keys={};let move={forward:false,back:false,left:false,right:false};
