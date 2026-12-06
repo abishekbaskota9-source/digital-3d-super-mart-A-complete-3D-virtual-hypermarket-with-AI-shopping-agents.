@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const products = [
@@ -11,9 +12,13 @@ const products = [
   {id:7,name:'Daily Face Wash',category:'Beauty',price:425,unit:'100 ml',emoji:'🧴',tag:'Care'},
   {id:8,name:'Baby Care Pack',category:'Kids & Baby',price:1299,unit:'1 pack',emoji:'🧸',tag:'Gentle'},
   {id:9,name:'Laundry Detergent',category:'Household',price:575,unit:'2 kg',emoji:'🫧',tag:'Essential'},
-  {id:10,name:'Notebook Set',category:'Stationery',price:250,unit:'5 pcs',emoji:'📚',tag:'School'},
+  {id:10,name:'Notebook Set',category:'Stationery & Health',price:250,unit:'5 pcs',emoji:'📚',tag:'School'},
   {id:11,name:'Orange Juice',category:'Grocery',price:180,unit:'1 L',emoji:'🧃',tag:'Popular'},
-  {id:12,name:'LED Desk Lamp',category:'Electronics',price:1599,unit:'1 pc',emoji:'💡',tag:'Smart'}
+  {id:12,name:'LED Desk Lamp',category:'Electronics',price:1599,unit:'1 pc',emoji:'💡',tag:'Smart'},
+  {id:13,name:'Farm Fresh Eggs',category:'Meat & Dairy',price:260,unit:'12 pcs',emoji:'🥚',tag:'Fresh'},
+  {id:14,name:'Butter Croissant',category:'Bakery',price:160,unit:'2 pcs',emoji:'🥐',tag:'Baked today'},
+  {id:15,name:'Mineral Water',category:'Beverages',price:35,unit:'1 L',emoji:'💧',tag:'Daily'},
+  {id:16,name:'First Aid Kit',category:'Stationery & Health',price:650,unit:'1 kit',emoji:'🩹',tag:'Care'}
 ];
 const departments=['All','Grocery','Fresh Food','Meat & Dairy','Bakery','Beverages','Electronics','Fashion','Home & Kitchen','Beauty','Kids & Baby','Household','Stationery & Health'];
 const state={department:'All',query:'',cart:new Map(),scene:null};
@@ -126,7 +131,10 @@ function createScene(){
  ];
  const shelfMat='#344b62',shelfEdge='#b8c6d0';
  depts.forEach((d,i)=>{
-  // Department header suspended above each zone
+  // Load real-world scale CC0 GLB produce display assets.
+ const assetLoader=new GLTFLoader();
+ assetLoader.load('https://cdn.3dassets.dev/assets/24460/v1/model.glb',gltf=>{const display=gltf.scene;display.position.set(-8,0,-11.15);display.scale.setScalar(1.05);scene.add(display);},undefined,()=>{});
+ // Department header suspended above each zone
   block(3.9,.18,.18,d.x,3.55,d.z,'#172b48');sign(d.name,d.x,3.56,d.z-.11,3.65,d.color);
   // Two facing gondola shelves, leaving a walking lane between each department
   for(const side of [-1,1]){
@@ -240,7 +248,7 @@ function makeProductModel(p){
 }
 function closeProductViewer(){
  const modal=document.querySelector('#product-viewer');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
- cancelAnimationFrame(productViewer.frame);if(productViewer.resizeObserver){productViewer.resizeObserver.disconnect();productViewer.resizeObserver=null;}if(productViewer.renderer){productViewer.renderer.dispose();productViewer.renderer.domElement.remove();productViewer.renderer=null;}
+ cancelAnimationFrame(productViewer.frame);productViewer.realModel=null;if(productViewer.resizeObserver){productViewer.resizeObserver.disconnect();productViewer.resizeObserver=null;}if(productViewer.renderer){productViewer.renderer.dispose();productViewer.renderer.domElement.remove();productViewer.renderer=null;}
 }
 function openProductViewer(id){
  const p=products.find(x=>x.id===id);if(!p)return;closeProductViewer();
@@ -250,6 +258,7 @@ function openProductViewer(id){
  const camera=new THREE.PerspectiveCamera(42,host.clientWidth/360,.1,100);const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,360);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffffff,0x78889a,2.2));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(4,7,5);key.castShadow=true;scene.add(key);const fill=new THREE.DirectionalLight(0xd5e7ff,1.1);fill.position.set(-5,2,-4);scene.add(fill);
  const model=makeProductModel(p);scene.add(model);
+ if(p.id===2){const realLoader=new GLTFLoader();realLoader.load('https://cdn.3dassets.dev/assets/24320/v1/model.glb',gltf=>{scene.remove(model);gltf.scene.scale.setScalar(10);gltf.scene.position.y=-.95;scene.add(gltf.scene);productViewer.realModel=gltf.scene;},undefined,()=>{});}
  let theta=.55,phi=1.12,radius=5,drag=false,px=0,py=0,auto=true;
  const update=()=>{phi=Math.max(.35,Math.min(1.48,phi));camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,0,0);};update();
  renderer.domElement.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
