@@ -134,7 +134,7 @@ function createScene(){
  depts.forEach((d,i)=>{
   // Load real-world scale CC0 GLB produce display assets.
  const assetLoader=new GLTFLoader();
- assetLoader.load('https://cdn.3dassets.dev/assets/24460/v1/model.glb',gltf=>{const display=gltf.scene;display.position.set(-8,0,-11.15);display.scale.setScalar(1.05);scene.add(display);},undefined,()=>{});
+ assetLoader.load('https://cdn.3dassets.dev/assets/24460/v1/model.glb',gltf=>{const display=gltf.scene;display.position.set(-8,0,-5.7);display.scale.setScalar(1.05);scene.add(display);},undefined,()=>{});
  // Department header suspended above each zone
   block(3.9,.18,.18,d.x,3.55,d.z,'#172b48');sign(d.name,d.x,3.56,d.z-.11,3.65,d.color);
   // Two facing gondola shelves, leaving a walking lane between each department
@@ -269,7 +269,7 @@ function openProductViewer(id){
  document.querySelector('#viewer-rotate').onclick=()=>{auto=!auto;document.querySelector('#viewer-rotate').classList.toggle('selected',auto);document.querySelector('#viewer-rotate').textContent=auto?'⟳ Auto rotate':'▶ Auto rotate';};
  document.querySelector('#viewer-reset').onclick=()=>{theta=.55;phi=1.12;radius=5;auto=true;update();document.querySelector('#viewer-rotate').classList.add('selected');document.querySelector('#viewer-rotate').textContent='⟳ Auto rotate';};
  const resize=()=>{if(!productViewer.renderer)return;camera.aspect=host.clientWidth/360;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,360);};const ro=new ResizeObserver(resize);ro.observe(host);
- const animate=()=>{productViewer.frame=requestAnimationFrame(animate);if(auto&&!drag)model.rotation.y+=.008;renderer.render(scene,camera);};productViewer.renderer=renderer;productViewer.resizeObserver=ro;productViewer.frame=requestAnimationFrame(animate);
+ const animate=()=>{productViewer.frame=requestAnimationFrame(animate);if(auto&&!drag){model.rotation.y+=.008;if(productViewer.realModel)productViewer.realModel.rotation.y+=.008;}renderer.render(scene,camera);};productViewer.renderer=renderer;productViewer.resizeObserver=ro;productViewer.frame=requestAnimationFrame(animate);
 }
 document.querySelector('#viewer-close').addEventListener('click',closeProductViewer);
 document.querySelector('#product-viewer').addEventListener('click',e=>{if(e.target.id==='product-viewer')closeProductViewer();});
