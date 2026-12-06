@@ -32,13 +32,19 @@ root.innerHTML=`
   <button class="cart-button" id="cart-open">🛒 <span>Cart</span><b id="cart-count">0</b></button>
 </header>
 <main>
-  <section class="hero">
+  <section class="hero hero-3d">
     <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> YOUR VIRTUAL HYPERMARKET</div>
-      <h1>One mart.<br><em>Endless discovery.</em></h1>
-      <p>Walk through a digital store, explore departments and add everyday essentials to your cart.</p>
-      <div class="hero-actions"><button class="primary" id="explore">Explore 3D store <span>↗</span></button><span class="trust-note">Prototype · Demo shopping</span></div>
+      <h1>Enter a new<br><em>dimension of shopping.</em></h1>
+      <p>Walk through a digital hypermarket, explore 13 departments and discover products in immersive 3D.</p>
+      <div class="hero-actions"><button class="primary" id="explore">Enter 3D Super Mart <span>↗</span></button><span class="trust-note">Immersive store · Demo shopping</span></div>
+      <div class="hero-mini-stats"><span><b>13</b> Departments</span><span><b>3D</b> Walk-through</span><span><b>360°</b> Product view</span></div>
     </div>
-    <div class="hero-stats"><div><b>13</b><span>Departments</span></div><div><b>3D</b><span>Store view</span></div><div><b>24/7</b><span>Explore anytime</span></div></div>
+    <div class="hero-world" aria-label="3D supermarket illustration">
+      <div class="world-glow"></div><div class="world-floor"></div>
+      <div class="mart-building"><div class="mart-roof"><span>✦ DIGITAL 3D SUPER MART</span></div><div class="mart-facade"><div class="facade-sign">FRESH • GROCERY • LIFESTYLE</div><div class="facade-bays"><div class="facade-bay"><i>🥬</i><b>FRESH</b></div><div class="facade-bay"><i>🛒</i><b>GROCERY</b></div><div class="facade-bay"><i>📱</i><b>TECH</b></div></div><div class="mart-door"><span>ENTER</span></div></div></div>
+      <div class="float-product fp-one">🍎<small>FRESH PICKS</small></div><div class="float-product fp-two">🎧<small>TECH ZONE</small></div><div class="float-product fp-three">🥐<small>BAKERY</small></div>
+      <div class="world-caption"><span class="live-dot"></span> 3D STORE WORLD <b>READY TO EXPLORE</b></div>
+    </div>
   </section>
   <section class="store-section" id="virtual-store">
     <div class="section-heading"><div><div class="eyebrow">IMMERSIVE SHOPPING</div><h2>Step inside the mart</h2></div><div class="scene-controls"><button id="rotate">⟳ Auto rotate</button><button id="reset-view">Reset view</button></div></div>
